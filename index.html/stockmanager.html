@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>StockManager - Magazin</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: #f5f5f7;
+            min-height: 100vh;
+            position: relative;
+            padding-bottom: 80px;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                max-width: 414px;
+                border-radius: 0;
+                box-shadow: 0 0 50px rgba(0,0,0,0.3);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            position: sticky;
+            top: 70px;
+            z-index: 99;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .nav-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-tab {
+            flex: 1;
+            min-width: 80px;
+            padding: 12px 5px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-weight: 600;
+            font-size: 0.75rem;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+
+        .nav-tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .content {
+            padding: 15px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: #8e8e93;
+            box-shadow: 0 4px 15px rgba(142, 142, 147, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #34c759 0%, #30d158 100%);
+            box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff3b30 0%, #ff453a 100%);
+            box-shadow: 0 4px 15px rgba(255, 59, 48, 0.3);
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            width: auto;
+            margin-bottom: 0;
+        }
+
+        .scanner-container {
+            position: relative;
+            width: 100%;
+            margin: 15px 0;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            background: #000;
+        }
+
+        #reader, #modalReader {
+            width: 100%;
+            min-height: 300px;
+        }
+
+        .scanner-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            border: 3px solid #34c759;
+            border-radius: 20px;
+            pointer-events: none;
+            box-shadow: 0 0 0 9999px rgba(0,0,0,0.7);
+        }
+
+        .scanner-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: #34c759;
+            box-shadow: 0 0 10px #34c759;
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            50% { top: 100%; }
+            100% { top: 0; }
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1c1c1e;
+            font-size: 0.9rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid #e5e5ea;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #f2f2f7;
+            -webkit-appearance: none;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+        }
+
+        .photo-preview {
+            width: 100%;
+            height: 200px;
+            border: 2px dashed #c7c7cc;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+            overflow: hidden;
+            background: #f2f2f7;
+            position: relative;
+        }
+
+        .photo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-placeholder {
+            color: #8e8e93;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .camera-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: #667eea;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            border: 3px solid white;
+        }
+
+        .zones-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .zone-card {
+            background: white;
+            color: #1c1c1e;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .zone-card:hover, .zone-card:active {
+            transform: scale(0.98);
+            border-color: #667eea;
+        }
+
+        .zone-card .zone-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .zone-card .zone-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .zone-card .zone-count {
+            font-size: 0.75rem;
+            color: #8e8e93;
+        }
+
+        .zone-card .delete-zone {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #ff3b30;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .products-list {
+            margin-top: 15px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+
+        .product-card:active {
+            transform: scale(0.98);
+        }
+
+        .product-image {
+            width: 70px;
+            height: 70px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: #f2f2f7;
+            flex-shrink: 0;
+        }
+
+        .product-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .product-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #1c1c1e;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .product-details {
+            color: #8e8e93;
+            font-size: 0.8rem;
+            margin-bottom: 4px;
+        }
+
+        .product-location {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #e5e5ea;
+            color: #667eea;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .quantity-badge {
+            background: #34c759;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .quantity-badge.low {
+            background: #ff9500;
+        }
+
+        .quantity-badge.critical {
+            background: #ff3b30;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .search-box input {
+            padding-left: 40px;
+            background: white;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+            color: #8e8e93;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #8e8e93;
+        }
+
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #8e8e93;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .close-modal {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .scan-result {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .scan-result.found {
+            border-left: 5px solid #34c759;
+        }
+
+        .scan-result.not-found {
+            border-left: 5px solid #ff3b30;
+        }
+
+        .result-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .result-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #1c1c1e;
+        }
+
+        .result-details {
+            background: #f2f2f7;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e5e5ea;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: #8e8e93;
+            font-size: 0.9rem;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: #1c1c1e;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1c1c1e;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 2000;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            background: #34c759;
+        }
+
+        .toast.error {
+            background: #ff3b30;
+        }
+
+        .floating-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 1.8rem;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+            cursor: pointer;
+            z-index: 98;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-buttons .btn {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .quick-action-btn {
+            background: white;
+            border: none;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+
+        .quick-action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .quick-action-btn .icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .quick-action-btn .label {
+            font-weight: 600;
+            color: #1c1c1e;
+            font-size: 0.9rem;
+        }
+
+        .hidden-file-input {
+            display: none;
+        }
+
+        @media (max-width: 380px) {
+            .nav-tab {
+                font-size: 0.7rem;
+                padding: 10px 3px;
+            }
+            
+            .stat-number {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📦 StockManager</h1>
+            <p>Gestiune stoc magazin</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showSection('dashboard')">📊 Acasă</button>
+            <button class="nav-tab" onclick="showSection('add')">➕ Adaugă</button>
+            <button class="nav-tab" onclick="showSection('scan')">📷 Scanare</button>
+            <button class="nav-tab" onclick="showSection('zones')">🗂️ Zone</button>
+        </div>
+
+        <div class="content">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="section active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalProducts">0</div>
+                        <div class="stat-label">Produse</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalZones">0</div>
+                        <div class="stat-label">Zone</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="lowStock">0</div>
+                        <div class="stat-label">Stoc Mic</div>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <button class="quick-action-btn" onclick="showSection('scan'); document.querySelectorAll('.nav-tab')[2].click();">
+                        <div class="icon">📷</div>
+                        <div class="label">Scanează</div>
+                    </button>
+                    <button class="quick-action-btn" onclick="showSection('add'); document.querySelectorAll('.nav-tab')[1].click();">
+                        <div class="icon">➕</div>
+                        <div class="label">Produs Nou</div>
+                    </button>
+                </div>
+
+                <h3 style="margin-bottom: 15px; color: #1c1c1e;">Caută Produse</h3>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Caută după nume, cod sau zonă..." onkeyup="searchProducts()">
+                </div>
+                
+                <h3 style="margin-bottom: 15px; color: #1c1c1e;">Produse Recente</h3>
+                <div id="productsList" class="products-list">
+                    <div class="empty-state">
+                        <div class="icon">📦</div>
+                        <h3>Niciun produs încă</h3>
+                        <p>Adaugă primul produs folosind butonul de mai jos</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Product Section -->
+            <div id="add" class="section">
+                <h2 style="margin-bottom: 20px; color: #1c1c1e;">Adaugă Produs Nou</h2>
+                
+                <div class="form-group">
+                    <button class="btn" onclick="startScanner('add')">
+                        📷 Scanează Cod de Bare
+                    </button>
+                    <div id="scannedCode" style="margin-top: 10px; text-align: center; color: #667eea; font-weight: 600;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Cod de Bare</label>
+                    <input type="text" id="productCode" placeholder="Scanare sau introdu manual">
+                </div>
+
+                <div class="form-group">
+                    <label>Nume Produs *</label>
+                    <input type="text" id="productName" placeholder="Ex: Lapte 1L">
+                </div>
+
+                <div class="form-group">
+                    <label>Zonă/Raion *</label>
+                    <select id="productZone">
+                        <option value="">Selectează zona...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Cantitate</label>
+                    <input type="number" id="productQuantity" placeholder="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Descriere (opțional)</label>
+                    <textarea id="productDescription" rows="2" placeholder="Detalii suplimentare..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Fotografie</label>
+                    <div class="photo-preview" id="photoPreview" onclick="document.getElementById('productPhoto').click()">
+                        <div class="photo-placeholder">
+                            <div style="font-size: 3rem; margin-bottom: 10px;">📷</div>
+                            <div>Apasă pentru a adăuga foto</div>
+                        </div>
+                        <div class="camera-btn">📸</div>
+                    </div>
+                    <input type="file" id="productPhoto" class="hidden-file-input" accept="image/*" capture="environment" onchange="previewPhoto(this)">
+                </div>
+
+                <button class="btn btn-success" onclick="saveProduct()">
+                    💾 Salvează Produsul
+                </button>
+            </div>
+
+            <!-- Scan Section -->
+            <div id="scan" class="section">
+                <h2 style="margin-bottom: 20px; text-align: center; color: #1c1c1e;">Scanare Cod</h2>
+                
+                <div class="scanner-container" id="scannerContainer" style="display: none;">
+                    <div id="reader"></div>
+                    <div class="scanner-overlay">
+                        <div class="scanner-line"></div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin: 20px 0;">
+                    <button class="btn" id="startScanBtn" onclick="toggleScanner()">
+                        📷 Pornește Camera
+                    </button>
+                </div>
+
+                <div id="scanResult"></div>
+            </div>
+
+            <!-- Zones Section -->
+            <div id="zones" class="section">
+                <h2 style="margin-bottom: 20px; color: #1c1c1e;">Zone Magazin</h2>
+                
+                <div class="form-group">
+                    <label>Nume Zonă Nouă</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="newZoneName" placeholder="Ex: Raion Lactate" style="flex: 1;">
+                        <button class="btn btn-small" onclick="addZone()" style="width: auto;">Adaugă</button>
+                    </div>
+                </div>
+
+                <h3 style="margin: 20px 0 15px; color: #1c1c1e;">Zone Active</h3>
+                <div id="zonesList" class="zones-grid">
+                    <!-- Zonele vor fi afișate aici -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scanner Modal -->
+    <div id="scannerModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Scanare Cod</h3>
+                <button class="close-modal" onclick="closeScanner()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="modalReader" style="width: 100%; border-radius: 15px; overflow: hidden;"></div>
+                <p style="text-align: center; margin-top: 15px; color: #8e8e93;">
+                    Apropie codul de bare de cameră
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Detail Modal -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Detalii Produs</h3>
+                <button class="close-modal" onclick="closeProductModal()">×</button>
+            </div>
+            <div class="modal-body" id="productModalBody">
+                <!-- Conținut dinamic -->
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Datele aplicației
+        let products = JSON.parse(localStorage.getItem('stockProducts')) || [];
+        let zones = JSON.parse(localStorage.getItem('stockZones')) || [
+            'Raion Lactate', 
+            'Raion Panificație', 
+            'Raion Băuturi',
+            'Raion Dulciuri',
+            'Raion Mezeluri'
+        ];
+        let html5QrCode = null;
+        let currentPhoto = null;
+
+        // Inițializare
+        document.addEventListener('DOMContentLoaded', function() {
+            updateZonesSelect();
+            renderZones();
+            renderProducts();
+            updateStats();
+            
+            // Previne zoom pe input focus (iOS)
+            document.addEventListener('gesturestart', function (e) {
+                e.preventDefault();
+            });
+        });
+
+        // Navigare
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById(sectionName).classList.add('active');
+            
+            // Actualizează tab activ
+            const tabs = ['dashboard', 'add', 'scan', 'zones'];
+            const index = tabs.indexOf(sectionName);
+            if (index >= 0) {
+                document.querySelectorAll('.nav-tab')[index].classList.add('active');
+            }
+            
+            // Oprește scannerul când pleci din scan
+            if (sectionName !== 'scan' && html5QrCode && html5QrCode.isScanning) {
+                stopScanner();
+            }
+        }
+
+        // Statistici
+        function updateStats() {
+            document.getElementById('totalProducts').textContent = products.length;
+            document.getElementById('totalZones').textContent = zones.length;
+            document.getElementById('lowStock').textContent = products.filter(p => p.quantity < 5).length;
+        }
+
+        // Zone
+        function updateZonesSelect() {
+            const select = document.getElementById('productZone');
+            select.innerHTML = '<option value="">Selectează zona...</option>';
+            zones.forEach(zone => {
+                select.innerHTML += `<option value="${zone}">${zone}</option>`;
+            });
+        }
+
+        function renderZones() {
+            const container = document.getElementById('zonesList');
+            if (zones.length === 0) {
+                container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;"><div class="icon">🗂️</div><p>Nicio zonă definită</p></div>';
+                return;
+            }
+            
+            container.innerHTML = zones.map((zone, index) => {
+                const count = products.filter(p => p.zone === zone).length;
+                const icons = ['🥛', '🍞', '🥤', '🍬', '🥩', '🧀', '🥬', '🧴'];
+                const icon = icons[index % icons.length];
+                
+                return `
+                    <div class="zone-card">
+                        <button class="delete-zone" onclick="event.stopPropagation(); deleteZone(${index})">×</button>
+                        <div class="zone-icon">${icon}</div>
+                        <div class="zone-name">${zone}</div>
+                        <div class="zone-count">${count} produse</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addZone() {
+            const input = document.getElementById('newZoneName');
+            const name = input.value.trim();
+            
+            if (!name) {
+                showToast('Introdu un nume pentru zonă!', 'error');
+                return;
+            }
+            
+            if (zones.includes(name)) {
+                showToast('Această zonă există deja!', 'error');
+                return;
+            }
+            
+            zones.push(name);
+            localStorage.setItem('stockZones', JSON.stringify(zones));
+            input.value = '';
+            renderZones();
+            updateZonesSelect();
+            updateStats();
+            showToast('Zonă adăugată cu succes!');
+        }
+
+        function deleteZone(index) {
+            if (confirm('Sigur vrei să ștergi această zonă?')) {
+                zones.splice(index, 1);
+                localStorage.setItem('stockZones', JSON.stringify(zones));
+                renderZones();
+                updateZonesSelect();
+                updateStats();
+                showToast('Zonă ștearsă!');
+            }
+        }
+
+        // Produse
+        function renderProducts(searchTerm = '') {
+            const container = document.getElementById('productsList');
+            let filtered = products;
+            
+            if (searchTerm) {
+                filtered = products.filter(p => 
+                    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    p.code.includes(searchTerm) ||
+                    (p.zone && p.zone.toLowerCase().includes(searchTerm.toLowerCase()))
+                );
+            }
+            
+            filtered = filtered.sort((a, b) => b.id - a.id).slice(0, 50); // Ultimele 50
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📦</div>
+                        <h3>${searchTerm ? 'Niciun rezultat' : 'Niciun produs încă'}</h3>
+                        <p>${searchTerm ? 'Încearcă alt termen de căutare' : 'Adaugă primul produs folosind butonul + de jos'}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = filtered.map(product => {
+                let qtyClass = '';
+                if (product.quantity < 3) qtyClass = 'critical';
+                else if (product.quantity < 10) qtyClass = 'low';
+                
+                return `
+                    <div class="product-card" onclick="showProductDetail(${product.id})">
+                        <img src="${product.photo || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2270%22 height=%2270%22><rect width=%2270%22 height=%2270%22 fill=%22%23f2f2f7%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%238e8e93%22 font-size=%2220%22>📦</text></svg>'}" 
+                             class="product-image" alt="${product.name}">
+                        <div class="product-info">
+                            <div class="product-name">${product.name}</div>
+                            <div class="product-details">Cod: ${product.code}</div>
+                            ${product.zone ? `<span class="product-location">📍 ${product.zone}</span>` : ''}
+                        </div>
+                        <div class="quantity-badge ${qtyClass}">${product.quantity}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function searchProducts() {
+            const term = document.getElementById('searchInput').value;
+            renderProducts(term);
+        }
+
+        function previewPhoto(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentPhoto = e.target.result;
+                    document.getElementById('photoPreview').innerHTML = `
+                        <img src="${e.target.result}" alt="Preview">
+                        <div class="camera-btn" onclick="event.stopPropagation(); document.getElementById('productPhoto').click()">🔄</div>
+                    `;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function saveProduct() {
+            const code = document.getElementById('productCode').value.trim();
+            const name = document.getElementById('productName').value.trim();
+            const zone = document.getElementById('productZone').value;
+            const quantity = parseInt(document.getElementById('productQuantity').value) || 0;
+            const description = document.getElementById('productDescription').value.trim();
+            
+            if (!code || !name) {
+                showToast('Completează codul și numele produsului!', 'error');
+                return;
+            }
+            
+            if (!zone) {
+                showToast('Selectează o zonă!', 'error');
+                return;
+            }
+            
+            const existingIndex = products.findIndex(p => p.code === code);
+            
+            if (existingIndex >= 0) {
+                if (confirm('Produsul există! Adaugă la cantitatea existentă?')) {
+                    products[existingIndex].quantity += quantity;
+                    products[existingIndex].zone = zone;
+                    if (currentPhoto) products[existingIndex].photo = currentPhoto;
+                    showToast('Cantitate actualizată!');
+                } else {
+                    return;
+                }
+            } else {
+                const product = {
+                    id: Date.now(),
+                    code: code,
+                    name: name,
+                    zone: zone,
+                    quantity: quantity,
+                    description: description,
+                    photo: currentPhoto,
+                    dateAdded: new Date().toISOString()
+                };
+                products.push(product);
+                showToast('Produs salvat cu succes!');
+            }
+            
+            localStorage.setItem('stockProducts', JSON.stringify(products));
+            resetForm();
+            renderProducts();
+            updateStats();
+            showSection('dashboard');
+        }
+
+        function resetForm() {
+            document.getElementById('productCode').value = '';
+            document.getElementById('productName').value = '';
+            document.getElementById('productZone').value = '';
+            document.getElementById('productQuantity').value = '';
+            document.getElementById('productDescription').value = '';
+            document.getElementById('productPhoto').value = '';
+            document.getElementById('scannedCode').textContent = '';
+            currentPhoto = null;
+            document.getElementById('photoPreview').innerHTML = `
+                <div class="photo-placeholder">
+                    <div style="font-size: 3rem; margin-bottom: 10px;">📷</div>
+                    <div>Apasă pentru a adăuga foto</div>
+                </div>
+                <div class="camera-btn">📸</div>
+            `;
+        }
+
+        function showProductDetail(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            
+            const modalBody = document.getElementById('productModalBody');
+            modalBody.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px;">
+                    ${product.photo ? `<img src="${product.photo}" style="width: 100%; max-width: 300px; border-radius: 15px; margin-bottom: 15px;">` : '<div style="font-size: 5rem; margin-bottom: 15px;">📦</div>'}
+                    <h2 style="color: #1c1c1e; margin-bottom: 5px;">${product.name}</h2>
+                    <div style="color: #667eea; font-weight: 600;">${product.code}</div>
+                </div>
+                
+                <div class="result-details">
+                    <div class="detail-row">
+                        <span class="detail-label">📍 Zonă</span>
+                        <span class="detail-value">${product.zone || 'Nespecificată'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">📦 Cantitate</span>
+                        <span class="detail-value" style="color: ${product.quantity < 5 ? '#ff3b30' : '#34c759'}">${product.quantity} buc</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">📝 Descriere</span>
+                        <span class="detail-value">${product.description || '-'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">📅 Adăugat</span>
+                        <span class="detail-value">${new Date(product.dateAdded).toLocaleDateString('ro-RO')}</span>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" onclick="editQuantity(${product.id}, -1)">➖ Scade</button>
+                    <button class="btn btn-success" onclick="editQuantity(${product.id}, 1)">➕ Adaugă</button>
+                </div>
+                <button class="btn btn-danger" onclick="deleteProduct(${product.id})" style="margin-top: 10px;">
+                    🗑️ Șterge Produsul
+                </button>
+            `;
+            
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        function closeProductModal() {
+            document.getElementById('productModal').classList.remove('active');
+        }
+
+        function editQuantity(id, change) {
+            const product = products.find(p => p.id === id);
+            if (product) {
+                product.quantity = Math.max(0, product.quantity + change);
+                localStorage.setItem('stockProducts', JSON.stringify(products));
+                showProductDetail(id);
+                renderProducts();
+                updateStats();
+            }
+        }
+
+        function deleteProduct(id) {
+            if (confirm('Sigur vrei să ștergi acest produs?')) {
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('stockProducts', JSON.stringify(products));
+                closeProductModal();
+                renderProducts();
+                updateStats();
+                showToast('Produs șters!');
+            }
+        }
+
+        // Scanare
+        function startScanner(mode) {
+            document.getElementById('scannerModal').classList.add('active');
+            
+            setTimeout(() => {
+                html5QrCode = new Html5Qrcode("modalReader");
+                html5QrCode.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    (decodedText) => {
+                        if (mode === 'add') {
+                            document.getElementById('productCode').value = decodedText;
+                            document.getElementById('scannedCode').textContent = '✓ Cod: ' + decodedText;
+                        } else if (mode === 'find') {
+                            findProductByCode(decodedText);
+                        }
+                        closeScanner();
+                    },
+                    (error) => {}
+                ).catch(err => {
+                    showToast('Eroare cameră: ' + err, 'error');
+                });
+            }, 300);
+        }
+
+        function toggleScanner() {
+            const container = document.getElementById('scannerContainer');
+            const btn = document.getElementById('startScanBtn');
+            
+            if (container.style.display === 'none') {
+                container.style.display = 'block';
+                btn.textContent = '⏹️ Oprește';
+                
+                html5QrCode = new Html5Qrcode("reader");
+                html5QrCode.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    (decodedText) => {
+                        findProductByCode(decodedText);
+                        stopScanner();
+                        container.style.display = 'none';
+                        btn.textContent = '📷 Pornește Camera';
+                    },
+                    (error) => {}
+                ).catch(err => {
+                    showToast('Eroare cameră: ' + err, 'error');
+                });
+            } else {
+                stopScanner();
+                container.style.display = 'none';
+                btn.textContent = '📷 Pornește Camera';
+            }
+        }
+
+        function stopScanner() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop();
+                html5QrCode = null;
+            }
+        }
+
+        function closeScanner() {
+            stopScanner();
+            document.getElementById('scannerModal').classList.remove('active');
+        }
+
+        function findProductByCode(code) {
+            const product = products.find(p => p.code === code);
+            const resultDiv = document.getElementById('scanResult');
+            
+            if (product) {
+                let qtyClass = '';
+                if (product.quantity < 3) qtyClass = 'critical';
+                else if (product.quantity < 10) qtyClass = 'low';
+                
+                resultDiv.innerHTML = `
+                    <div class="scan-result found">
+                        <div class="result-icon">✅</div>
+                        <div class="result-title">${product.name}</div>
+                        <div class="result-details">
+                            <div class="detail-row">
+                                <span class="detail-label">📍 Zona</span>
+                                <span class="detail-value">${product.zone || 'Nespecificată'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">📦 Stoc</span>
+                                <span class="detail-value" style="color: ${product.quantity < 5 ? '#ff3b30' : '#34c759'}">${product.quantity} buc</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">📝 Cod</span>
+                                <span class="detail-value">${product.code}</span>
+                            </div>
+                        </div>
+                        ${product.photo ? `<img src="${product.photo}" style="width: 100%; max-width: 200px; border-radius: 10px; margin: 10px 0;">` : ''}
+                        <button class="btn" onclick="showProductDetail(${product.id})" style="margin-top: 10px;">
+                            Vezi Detalii Complete
+                        </button>
+                    </div>
+                `;
+                
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="scan-result not-found">
+                        <div class="result-icon">❌</div>
+                        <div class="result-title">Produs Negăsit</div>
+                        <p style="color: #8e8e93; margin: 10px 0;">Cod: ${code}</p>
+                        <button class="btn btn-success" onclick="addNewFromScan('${code}')" style="margin-top: 10px;">
+                            ➕ Adaugă Produs Nou
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function addNewFromScan(code) {
+            document.getElementById('productCode').value = code;
+            document.getElementById('scannedCode').textContent = 'Cod scanat: ' + code;
+            showSection('add');
+            document.getElementById('scanResult').innerHTML = '';
+        }
+
+        // Utilitare
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Backup periodic
+        setInterval(() => {
+            localStorage.setItem('stockProducts_backup', JSON.stringify(products));
+            localStorage.setItem('stockZones_backup', JSON.stringify(zones));
+        }, 60000);
+    </script>
+</body>
+</html>
